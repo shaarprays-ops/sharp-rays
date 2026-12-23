@@ -38,6 +38,66 @@ const services = [
   "Not Sure Yet",
 ];
 
+const goalOptionsByService: Record<string, string[]> = {
+  "Social Media Marketing": [
+    "Grow my social media presence",
+    "Generate leads through social media",
+    "Build brand awareness and engagement",
+    "Create a consistent content strategy",
+    "Improve content quality and performance",
+  ],
+  SEO: [
+    "Improve Google search rankings",
+    "Get more organic website traffic",
+    "Generate more enquiries from search",
+    "Fix technical SEO issues",
+    "Improve local search visibility",
+  ],
+  "Content Marketing": [
+    "Build a clear content strategy",
+    "Create content that attracts customers",
+    "Improve brand authority and trust",
+    "Plan blogs and website content",
+    "Generate leads through content",
+  ],
+  "Performance Marketing": [
+    "Generate more leads through paid ads",
+    "Increase sales and conversions",
+    "Reach the right target audience",
+    "Track and improve campaign performance",
+    "Reduce wasted advertising spend",
+  ],
+  "Website Development": [
+    "Build a new business website",
+    "Redesign my existing website",
+    "Improve website speed and performance",
+    "Improve user experience and conversions",
+    "Create landing pages for my business",
+  ],
+  "AI Video & Creative": [
+    "Create AI product videos",
+    "Create videos for ads and campaigns",
+    "Develop creative content for social media",
+    "Create AI brand or explainer videos",
+    "Explore creative ideas for my brand",
+  ],
+  "AI Automation": [
+    "Automate repetitive business tasks",
+    "Automate lead capture and follow-ups",
+    "Connect tools and business workflows",
+    "Build an AI assistant for my business",
+    "Save time and improve team productivity",
+  ],
+  "Not Sure Yet": [
+    "Generate more leads and enquiries",
+    "Increase sales and conversions",
+    "Build brand awareness",
+    "Improve my digital presence",
+    "Automate business processes",
+    "I’m not sure — guide me",
+  ],
+};
+
 const serviceQueryMap: Record<string, string> = {
   "social-media-marketing": "Social Media Marketing",
   seo: "SEO",
@@ -243,12 +303,12 @@ const faqs = [
   {
     question: "Do I need to know which service I need?",
     answer:
-      "No. If you know what you need, select the relevant service. If you are unsure, choose Not Sure Yet and explain the problem you are trying to solve.",
+      "No. Select the service that seems closest to what you need, or choose Not Sure Yet. You can also select your main goal from the options in the form.",
   },
   {
     question: "Do I need a full project brief?",
     answer:
-      "No. A short explanation of your business, current situation and objective is enough to begin the conversation.",
+      "No. Just select the service, goal, budget and timeline that best describe what you need. We will take it from there during the first conversation.",
   },
   {
     question: "Does Sharp Rays work with startups?",
@@ -316,6 +376,8 @@ export default function ContactPage() {
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [enquiryNeed, setEnquiryNeed] = useState("");
   const [selectedPlan, setSelectedPlan] = useState("");
+  const [formStep, setFormStep] = useState(1);
+  const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -383,11 +445,29 @@ export default function ContactPage() {
     },
   };
 
+  const availableGoals = Array.from(
+    new Set(
+      (selectedServices.length ? selectedServices : ["Not Sure Yet"])
+        .flatMap((service) => goalOptionsByService[service] || goalOptionsByService["Not Sure Yet"]),
+    ),
+  );
+
+  const toggleGoal = (goal: string) => {
+    setSelectedGoals((current) =>
+      current.includes(goal)
+        ? current.filter((item) => item !== goal)
+        : [...current, goal],
+    );
+    setSubmitStatus("idle");
+    setSubmitMessage("");
+  };
+
   const toggleService = (service: string) => {
     if (service === "Not Sure Yet") {
       setSelectedServices(
         selectedServices.includes(service) ? [] : ["Not Sure Yet"],
       );
+      setSelectedGoals([]);
       return;
     }
 
@@ -402,6 +482,7 @@ export default function ContactPage() {
     }
 
     setSelectedServices(current);
+    setSelectedGoals([]);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -418,18 +499,21 @@ export default function ContactPage() {
     const form = event.currentTarget;
     const formData = new FormData(form);
 
+    if (selectedGoals.length === 0) {
+      setSubmitStatus("error");
+      setSubmitMessage("Please select at least one goal to continue.");
+      setFormStep(2);
+      return;
+    }
+
     const payload = {
       name: String(formData.get("name") || "").trim(),
-      email: String(formData.get("email") || "").trim(),
-      company: String(formData.get("company") || "").trim(),
-      website: String(formData.get("website") || "").trim(),
+      phone: String(formData.get("phone") || "").trim(),
       services: selectedServices,
+      goals: selectedGoals,
       selectedPlan,
       enquiryNeed,
       message: String(formData.get("message") || "").trim(),
-      budget: String(formData.get("budget") || "").trim(),
-      timeline: String(formData.get("timeline") || "").trim(),
-      source: String(formData.get("source") || "").trim(),
       websiteConfirm: String(formData.get("websiteConfirm") || "").trim(),
     };
 
@@ -463,6 +547,8 @@ export default function ContactPage() {
 
       form.reset();
       setSelectedServices([]);
+      setSelectedGoals([]);
+      setFormStep(1);
       setSelectedPlan("");
       setEnquiryNeed("");
     } catch (error) {
@@ -749,65 +835,6 @@ export default function ContactPage() {
       >
         {/* PRIMARY BUTTON */}
 
-        <a
-          href="#contact-form"
-          title="Fill Out Contact Form"
-          style={newYorkFont}
-          className="
-            group
-            relative
-
-            inline-flex
-
-            min-h-[44px]
-            min-w-0
-            flex-1
-
-            items-center
-            justify-center
-
-            overflow-hidden
-
-            rounded-[16px]
-
-            border
-            border-[#6285AD]/30
-
-            bg-white/80
-
-            px-3
-            py-[10px]
-
-            text-[10px]
-            font-medium
-            tracking-[-0.01em]
-
-            text-[#0B2A52]
-
-            shadow-[0_8px_30px_rgba(11,42,82,0.08)]
-
-            backdrop-blur-[8px]
-
-            transition-all
-            duration-300
-            ease-out
-
-            hover:-translate-y-[2px]
-            hover:border-[#6285AD]/40
-            hover:bg-white
-            hover:shadow-[0_10px_35px_rgba(98,133,173,0.15)]
-
-            active:translate-y-0
-
-            sm:min-h-[48px]
-            sm:flex-none
-            sm:px-6
-            sm:py-3
-            sm:text-[14px]
-
-            md:text-[15px]
-          "
-        >
           {/* INNER BORDER */}
 
           <span
@@ -825,37 +852,9 @@ export default function ContactPage() {
 
           {/* TOP LIGHT */}
 
-          <span
-            className="
-              pointer-events-none
-              absolute
-              inset-x-4
-              top-0
+         
 
-              h-px
-
-              bg-gradient-to-r
-              from-transparent
-              via-white
-              to-transparent
-            "
-          />
-
-          {/* TEXT */}
-
-          <span
-            className="
-              relative
-              z-10
-
-              whitespace-nowrap
-
-              text-[#0B2A52]
-            "
-          >
-            Start the Conversation
-          </span>
-        </a>
+         
 
         {/* SECONDARY BUTTON */}
 
@@ -972,71 +971,7 @@ export default function ContactPage() {
           SUPPORTING LINE
       ===================================================== */}
 
-      <motion.div
-        variants={fadeUp}
-        className="
-          mt-7
-
-          flex
-          flex-wrap
-
-          items-center
-          justify-center
-
-          gap-x-2.5
-          gap-y-2
-
-          sm:mt-9
-          sm:gap-x-3
-        "
-      >
-        {["Ask", "Understand", "Plan", "Move"].map(
-          (item, index) => (
-            <div
-              key={item}
-              className="
-                flex
-                items-center
-                gap-2.5
-
-                sm:gap-3
-              "
-            >
-              <span
-                className="
-                  text-[0.42rem]
-                  font-semibold
-                  uppercase
-                  tracking-[0.16em]
-
-                  text-[#6D8193]
-
-                  sm:text-[0.45rem]
-                  sm:tracking-[0.19em]
-                "
-              >
-                {item}
-              </span>
-
-              {index !== 3 && (
-                <span
-                  className="
-                    h-1
-                    w-1
-
-                    shrink-0
-
-                    rounded-full
-
-                    bg-[#B79A72]
-                  "
-                />
-              )}
-            </div>
-          ),
-        )}
-      </motion.div>
-    </motion.div>
+         </motion.div>
 
     <div id="contact-form" className="scroll-mt-24">
       <motion.form
@@ -1062,495 +997,222 @@ export default function ContactPage() {
           md:p-8
         "
       >
-        {/* BASIC FIELDS */}
-
-        <div className="grid gap-5 md:grid-cols-2">
-          <label className="block">
-            <span className="text-[0.5rem] font-semibold uppercase tracking-[0.18em] text-[#60758A]">
-              Your Name *
-            </span>
-
-            <input
-              required
-              name="name"
-              placeholder="Your name"
-              className="
-                mt-2.5
-                w-full
-                rounded-[13px]
-                border
-                border-[#D8E2E8]
-                bg-[#FBFCFD]
-                px-4
-                py-3.5
-                font-serif
-                text-[0.86rem]
-                text-[#0B2A52]
-                outline-none
-                transition
-                placeholder:text-[#A6B1BA]
-                focus:border-[#89A4B9]
-                focus:bg-white
-              "
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-[0.5rem] font-semibold uppercase tracking-[0.18em] text-[#60758A]">
-              Work Email *
-            </span>
-
-            <input
-              required
-              type="email"
-              name="email"
-              placeholder="you@company.com"
-              className="
-                mt-2.5
-                w-full
-                rounded-[13px]
-                border
-                border-[#D8E2E8]
-                bg-[#FBFCFD]
-                px-4
-                py-3.5
-                font-serif
-                text-[0.86rem]
-                text-[#0B2A52]
-                outline-none
-                transition
-                placeholder:text-[#A6B1BA]
-                focus:border-[#89A4B9]
-                focus:bg-white
-              "
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-[0.5rem] font-semibold uppercase tracking-[0.18em] text-[#60758A]">
-              Company / Brand
-            </span>
-
-            <input
-              name="company"
-              placeholder="Company name"
-              className="
-                mt-2.5
-                w-full
-                rounded-[13px]
-                border
-                border-[#D8E2E8]
-                bg-[#FBFCFD]
-                px-4
-                py-3.5
-                font-serif
-                text-[0.86rem]
-                text-[#0B2A52]
-                outline-none
-                placeholder:text-[#A6B1BA]
-                focus:border-[#89A4B9]
-                focus:bg-white
-              "
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-[0.5rem] font-semibold uppercase tracking-[0.18em] text-[#60758A]">
-              Website
-            </span>
-
-            <input
-              name="website"
-              placeholder="www.yourwebsite.com"
-              className="
-                mt-2.5
-                w-full
-                rounded-[13px]
-                border
-                border-[#D8E2E8]
-                bg-[#FBFCFD]
-                px-4
-                py-3.5
-                font-serif
-                text-[0.86rem]
-                text-[#0B2A52]
-                outline-none
-                placeholder:text-[#A6B1BA]
-                focus:border-[#89A4B9]
-                focus:bg-white
-              "
-            />
-          </label>
-        </div>
-
-        {/* SERVICES */}
-
-        <div className="mt-7">
-          <span
-            className="
-              text-[0.5rem]
-              font-semibold
-              uppercase
-              tracking-[0.18em]
-              text-[#60758A]
-            "
-          >
-            What Can We Help With? *
-          </span>
-
-          <p
-            className="
-              mt-1.5
-              font-serif
-              text-[0.75rem]
-              text-[#8796A3]
-            "
-          >
-            Select one or more.
-          </p>
-
-          <div
-            className="
-              mt-4
-              flex
-              flex-wrap
-              gap-2.5
-            "
-          >
-            {services.map((service) => {
-              const selected = selectedServices.includes(service);
-
-              return (
-                <button
-                  key={service}
-                  type="button"
-                  onClick={() => toggleService(service)}
-                  style={newYorkFont}
-                  className={`
-                    group
-                    relative
-                    inline-flex
-                    min-h-[42px]
-                    items-center
-                    justify-center
-                    overflow-hidden
-                    rounded-[16px]
-                    border
-                    px-4
-                    py-2.5
-                    text-[11px]
-                    font-medium
-                    tracking-[-0.01em]
-                    shadow-[0_7px_24px_rgba(11,42,82,0.065)]
-                    backdrop-blur-[8px]
-                    transition-all
-                    duration-300
-                    hover:-translate-y-[2px]
-                    hover:shadow-[0_10px_28px_rgba(98,133,173,0.13)]
-                    sm:min-h-[44px]
-                    sm:px-5
-                    sm:text-[12px]
-
-                    ${
-                      selected
-                        ? "border-[#0B2A52] bg-[#0B2A52] text-white shadow-[0_10px_30px_rgba(11,42,82,0.16)]"
-                        : "border-[#6285AD]/30 bg-white/80 text-[#0B2A52] hover:border-[#6285AD]/40 hover:bg-white"
-                    }
-                  `}
-                >
-                  <span className="pointer-events-none absolute inset-[2px] rounded-[13px] border border-white/60" />
-                  <span className="pointer-events-none absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent" />
-                  <span className="relative z-10 flex items-center gap-2 whitespace-nowrap">
-                    {selected && (
-                      <span aria-hidden="true" className="text-[12px]">
-                        ✓
-                      </span>
-                    )}
-                    {service}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* PRE-SELECTED ENQUIRY CONTEXT */}
-        {(enquiryNeed || selectedPlan) && (
-          <div className="mt-5 rounded-[16px] border border-[#D8E3E9] bg-[#F8FAFC] px-4 py-3.5">
-            <span className="text-[0.48rem] font-semibold uppercase tracking-[0.18em] text-[#92745C]">
-              You&apos;re enquiring about
-            </span>
-
-            <div className="mt-2 flex flex-wrap gap-2">
-              {selectedPlan && (
-                <span className="rounded-full border border-[#C9D8E2] bg-white px-3 py-1.5 font-serif text-[0.75rem] text-[#0B2A52]">
-                  {selectedPlan}
-                </span>
-              )}
-
-              {enquiryNeed && (
-                <span className="rounded-full border border-[#C9D8E2] bg-white px-3 py-1.5 font-serif text-[0.75rem] text-[#0B2A52]">
-                  {enquiryNeed}
-                </span>
-              )}
+        {/* INTERACTIVE ENQUIRY — THREE SHORT STEPS */}
+        <div className="mx-auto max-w-[760px]">
+          <div className="mb-7 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-[0.55rem] font-semibold uppercase tracking-[0.2em] text-[#92745C]">
+                A quick introduction
+              </p>
+              <p className="mt-1 font-serif text-sm text-[#718397]">
+                Just 3 quick steps. No long forms.
+              </p>
             </div>
+            <span className="shrink-0 rounded-full border border-[#D8E3E9] bg-[#F8FAFC] px-3 py-1.5 text-[0.65rem] font-semibold text-[#0B2A52]">
+              Step {formStep} of 3
+            </span>
           </div>
-        )}
 
-        {/* Keep pre-selected context available when the form is wired to a backend */}
-        <input
-          type="hidden"
-          name="services"
-          value={selectedServices.join(", ")}
-        />
-        <input type="hidden" name="selectedPlan" value={selectedPlan} />
-        <input type="hidden" name="enquiryNeed" value={enquiryNeed} />
+          <div className="mb-8 h-[4px] overflow-hidden rounded-full bg-[#EAF0F4]">
+            <motion.div
+              className="h-full rounded-full bg-gradient-to-r from-[#0B2A52] to-[#B79A72]"
+              animate={{ width: `${(formStep / 3) * 100}%` }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+            />
+          </div>
 
-        {/* Honeypot: real users never see or fill this */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-[9999px] h-px w-px overflow-hidden opacity-0"
-        >
-          <label htmlFor="websiteConfirm">Leave this field empty</label>
-          <input
-            id="websiteConfirm"
-            name="websiteConfirm"
-            type="text"
-            tabIndex={-1}
-            autoComplete="off"
-          />
-        </div>
+          <AnimatePresence mode="wait">
+            {formStep === 1 && (
+              <motion.div
+                key="service-step"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
+                transition={{ duration: 0.22 }}
+              >
+                <h3 className="font-serif text-[1.55rem] leading-tight text-[#0B2A52] sm:text-[1.8rem]">
+                  What do you need help with?
+                </h3>
+                <p className="mt-2 text-sm text-[#82909D]">Choose one or more services to get started.</p>
 
-        {/* MESSAGE */}
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {[
+                    { name: "SEO", icon: Search, detail: "Get discovered" },
+                    { name: "Website Development", icon: Code2, detail: "Build or improve" },
+                    { name: "Social Media Marketing", icon: Megaphone, detail: "Grow your presence" },
+                    { name: "Performance Marketing", icon: TrendingUp, detail: "Reach more customers" },
+                    { name: "AI Video & Creative", icon: Bot, detail: "Create standout content" },
+                    { name: "AI Automation", icon: Clock3, detail: "Save time with AI" },
+                    { name: "Content Marketing", icon: FileText, detail: "Content that connects" },
+                    { name: "Not Sure Yet", icon: CircleHelp, detail: "Help me decide" },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    const active = selectedServices.includes(item.name);
+                    return (
+                      <button
+                        key={item.name}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => toggleService(item.name)}
+                        className={`group relative min-h-[112px] rounded-[18px] border p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(11,42,82,0.08)] ${active ? "border-[#0B2A52] bg-[#F0F5F9] shadow-[0_8px_24px_rgba(11,42,82,0.08)]" : "border-[#DFE7EC] bg-white hover:border-[#A9BDCC]"}`}
+                      >
+                        <span className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl ${active ? "bg-[#0B2A52] text-white" : "bg-[#F1F5F8] text-[#52718C]"}`}>
+                          <Icon size={17} strokeWidth={1.7} />
+                        </span>
+                        <span className="block text-[0.72rem] font-semibold leading-snug text-[#0B2A52]">{item.name}</span>
+                        <span className="mt-1 block text-[0.62rem] text-[#8997A3]">{item.detail}</span>
+                        {active && <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[#0B2A52] text-[10px] text-white">✓</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedServices.length > 0 && (
+                  <p className="mt-3 text-xs text-[#718397]">{selectedServices.length} selected</p>
+                )}
+                <div className="mt-7 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (selectedServices.length === 0) {
+                        setSubmitStatus("error");
+                        setSubmitMessage("Please choose a service to continue.");
+                        return;
+                      }
+                      setSubmitStatus("idle");
+                      setSubmitMessage("");
+                      setFormStep(2);
+                    }}
+                    className="inline-flex min-h-[48px] items-center gap-3 rounded-full bg-[#0B2A52] px-7 text-sm font-medium text-white shadow-[0_8px_24px_rgba(11,42,82,0.16)] transition hover:-translate-y-0.5 hover:bg-[#173B65]"
+                  >
+                    Continue <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </motion.div>
+            )}
 
-        <label className="mt-7 block">
-          <span
-            className="
-              text-[0.5rem]
-              font-semibold
-              uppercase
-              tracking-[0.18em]
-              text-[#60758A]
-            "
-          >
-            What Are You Trying to Achieve? *
-          </span>
+            {formStep === 2 && (
+              <motion.div
+                key="goal-step"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
+                transition={{ duration: 0.22 }}
+              >
+                <h3 className="font-serif text-[1.55rem] leading-tight text-[#0B2A52] sm:text-[1.8rem]">
+                  What would you like to achieve?
+                </h3>
+                <p className="mt-2 text-sm text-[#82909D]">
+                  Choose the outcomes that matter to you. Select all that apply.
+                </p>
 
-          <textarea
-            required
-            name="message"
-            rows={6}
-            placeholder="Tell us about the challenge, project or opportunity. What would you like to improve?"
-            className="
-              mt-2.5
-              w-full
-              resize-none
-              rounded-[15px]
-              border
-              border-[#D8E2E8]
-              bg-[#FBFCFD]
-              px-4
-              py-4
-              font-serif
-              text-[0.86rem]
-              leading-[1.65]
-              text-[#0B2A52]
-              outline-none
-              placeholder:text-[#A6B1BA]
-              focus:border-[#89A4B9]
-              focus:bg-white
-            "
-          />
-        </label>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {availableGoals.map((goal) => {
+                    const active = selectedGoals.includes(goal);
+                    return (
+                      <button
+                        key={goal}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => toggleGoal(goal)}
+                        className={`flex min-h-[58px] items-center justify-between gap-3 rounded-[16px] border px-4 py-3 text-left text-[0.78rem] font-medium transition-all hover:border-[#9CB2C3] hover:bg-[#F8FAFC] ${active ? "border-[#0B2A52] bg-[#F0F5F9] text-[#0B2A52]" : "border-[#DFE7EC] bg-white text-[#304D68]"}`}
+                      >
+                        <span>{goal}</span>
+                        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] ${active ? "border-[#0B2A52] bg-[#0B2A52] text-white" : "border-[#C9D5DE] text-transparent"}`}>
+                          ✓
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-        {/* SELECTS */}
+                {selectedGoals.length > 0 && (
+                  <p className="mt-3 text-xs text-[#718397]">
+                    {selectedGoals.length} goal{selectedGoals.length === 1 ? "" : "s"} selected
+                  </p>
+                )}
 
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <label>
-            <span className="text-[0.48rem] font-semibold uppercase tracking-[0.16em] text-[#60758A]">
-              Estimated Budget
-            </span>
+                <div className="mt-7 flex items-center justify-between gap-4 border-t border-[#E0E7EC] pt-5">
+                  <button type="button" onClick={() => setFormStep(1)} className="text-xs font-medium text-[#718397] transition hover:text-[#0B2A52]">
+                    ← Back to services
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (selectedGoals.length === 0) {
+                        setSubmitStatus("error");
+                        setSubmitMessage("Please select at least one goal to continue.");
+                        return;
+                      }
+                      setSubmitStatus("idle");
+                      setSubmitMessage("");
+                      setFormStep(3);
+                    }}
+                    className="inline-flex min-h-[48px] items-center gap-3 rounded-full bg-[#0B2A52] px-7 text-sm font-medium text-white shadow-[0_8px_24px_rgba(11,42,82,0.16)] transition hover:-translate-y-0.5 hover:bg-[#173B65]"
+                  >
+                    Continue <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </motion.div>
+            )}
 
-            <select
-              name="budget"
-              defaultValue=""
-              className="
-                mt-2.5
-                w-full
-                rounded-[13px]
-                border
-                border-[#D8E2E8]
-                bg-[#FBFCFD]
-                px-4
-                py-3.5
-                font-serif
-                text-[0.79rem]
-                text-[#536D83]
-                outline-none
-              "
-            >
-              <option value="" disabled>
-                Select budget
-              </option>
-              <option>Still Exploring</option>
-              <option>Under ₹50,000</option>
-              <option>₹50,000 – ₹1,00,000</option>
-              <option>₹1,00,000 – ₹2,50,000</option>
-              <option>₹2,50,000+</option>
-              <option>Let&apos;s Discuss</option>
-            </select>
-          </label>
+            {formStep === 3 && (
+              <motion.div
+                key="contact-step"
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
+                transition={{ duration: 0.22 }}
+              >
+                <h3 className="font-serif text-[1.55rem] leading-tight text-[#0B2A52] sm:text-[1.8rem]">
+                  Where can we reach you?
+                </h3>
+                <p className="mt-2 text-sm text-[#82909D]">Share your details and our team will get in touch.</p>
 
-          <label>
-            <span className="text-[0.48rem] font-semibold uppercase tracking-[0.16em] text-[#60758A]">
-              When Would You Like to Start?
-            </span>
+                <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-[#60758A]">Your Name *</span>
+                    <input required name="name" autoComplete="name" placeholder="Your name" className="mt-2.5 w-full rounded-[14px] border border-[#D8E2E8] bg-[#FBFCFD] px-4 py-3.5 text-sm text-[#0B2A52] outline-none transition placeholder:text-[#A6B1BA] focus:border-[#89A4B9] focus:bg-white" />
+                  </label>
+                  <label className="block">
+                    <span className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-[#60758A]">Contact Number *</span>
+                    <input required type="tel" name="phone" autoComplete="tel" inputMode="tel" pattern="[+0-9()\s-]{8,20}" title="Enter a valid contact number" placeholder="Your phone number" className="mt-2.5 w-full rounded-[14px] border border-[#D8E2E8] bg-[#FBFCFD] px-4 py-3.5 text-sm text-[#0B2A52] outline-none transition placeholder:text-[#A6B1BA] focus:border-[#89A4B9] focus:bg-white" />
+                  </label>
+                </div>
 
-            <select
-              name="timeline"
-              defaultValue=""
-              className="
-                mt-2.5
-                w-full
-                rounded-[13px]
-                border
-                border-[#D8E2E8]
-                bg-[#FBFCFD]
-                px-4
-                py-3.5
-                font-serif
-                text-[0.79rem]
-                text-[#536D83]
-                outline-none
-              "
-            >
-              <option value="" disabled>
-                Select timeline
-              </option>
-              <option>As Soon as Possible</option>
-              <option>Within 1 Month</option>
-              <option>1–3 Months</option>
-              <option>3+ Months</option>
-              <option>Still Planning</option>
-            </select>
-          </label>
+                <div className="mt-5">
+                  <label htmlFor="message" className="mb-2 block text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-[#60758A]">
+                    Anything else you&apos;d like us to know? <span className="font-normal normal-case tracking-normal text-[#98A4AE]">(Optional)</span>
+                  </label>
+                  <textarea
+                    id="message"
+                    name="message"
+                    rows={3}
+                    maxLength={1000}
+                    placeholder="Briefly tell us what you're looking for..."
+                    className="w-full resize-y rounded-[14px] border border-[#D8E2E8] bg-[#FBFCFD] px-4 py-3.5 text-sm leading-relaxed text-[#0B2A52] outline-none transition placeholder:text-[#A6B1BA] focus:border-[#89A4B9] focus:bg-white"
+                  />
+                </div>
 
-          <label>
-            <span className="text-[0.48rem] font-semibold uppercase tracking-[0.16em] text-[#60758A]">
-              How Did You Find Sharp Rays?
-            </span>
+                <input type="hidden" name="services" value={JSON.stringify(selectedServices)} />
+                <input type="hidden" name="goals" value={JSON.stringify(selectedGoals)} />
+                <input type="hidden" name="selectedPlan" value={selectedPlan} />
+                <input type="hidden" name="enquiryNeed" value={enquiryNeed} />
 
-            <select
-              name="source"
-              defaultValue=""
-              className="
-                mt-2.5
-                w-full
-                rounded-[13px]
-                border
-                border-[#D8E2E8]
-                bg-[#FBFCFD]
-                px-4
-                py-3.5
-                font-serif
-                text-[0.79rem]
-                text-[#536D83]
-                outline-none
-              "
-            >
-              <option value="" disabled>
-                Select source
-              </option>
-              <option>Google Search</option>
-              <option>Social Media</option>
-              <option>Referral</option>
-              <option>LinkedIn</option>
-              <option>Saw Our Work</option>
-              <option>Other</option>
-            </select>
-          </label>
-        </div>
+                <div aria-hidden="true" className="pointer-events-none absolute -left-[9999px] h-px w-px overflow-hidden opacity-0">
+                  <label htmlFor="websiteConfirm">Leave this field empty</label>
+                  <input id="websiteConfirm" name="websiteConfirm" type="text" tabIndex={-1} autoComplete="off" />
+                </div>
 
-        {/* SUBMIT */}
-
-        <div
-          className="
-            mt-8
-            flex
-            flex-col
-            gap-4
-            border-t
-            border-[#E0E7EC]
-            pt-6
-            sm:flex-row
-            sm:items-center
-            sm:justify-between
-            sm:gap-6
-          "
-        >
-          <p
-            className="
-              max-w-[390px]
-              font-serif
-              text-[0.72rem]
-              leading-[1.55]
-              text-[#8796A3]
-            "
-          >
-            No pressure. No automated sales sequence. Just enough
-            information for us to understand what you need.
-          </p>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            style={newYorkFont}
-            className="
-              group
-              relative
-              inline-flex
-              min-h-[46px]
-              w-full
-              items-center
-              justify-center
-              overflow-hidden
-              rounded-[16px]
-              border
-              border-[#6285AD]/30
-              bg-white/80
-              px-5
-              py-[11px]
-              text-[13px]
-              font-medium
-              tracking-[-0.01em]
-              text-[#0B2A52]
-              shadow-[0_8px_30px_rgba(11,42,82,0.08)]
-              backdrop-blur-[8px]
-              transition-all
-              duration-300
-              ease-out
-              hover:-translate-y-[2px]
-              hover:border-[#6285AD]/40
-              hover:bg-white
-              hover:shadow-[0_10px_35px_rgba(98,133,173,0.15)]
-              active:translate-y-0
-              disabled:cursor-not-allowed
-              disabled:opacity-60
-              disabled:hover:translate-y-0
-              sm:w-auto
-              sm:min-h-[48px]
-              sm:px-6
-              sm:py-3
-              sm:text-[14px]
-              md:text-[15px]
-            "
-          >
-            <span className="pointer-events-none absolute inset-[2px] rounded-[13px] border border-white/60" />
-            <span className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent" />
-            <span className="relative z-10 whitespace-nowrap text-[#0B2A52]">
-              {isSubmitting ? "Sending Enquiry..." : "Send My Enquiry"}
-            </span>
-          </button>
+                <div className="mt-7 flex flex-col-reverse items-stretch justify-between gap-4 border-t border-[#E0E7EC] pt-6 sm:flex-row sm:items-center">
+                  <button type="button" onClick={() => setFormStep(2)} className="py-2 text-xs font-medium text-[#718397] transition hover:text-[#0B2A52]">← Back to goals</button>
+                  <button type="submit" disabled={isSubmitting} className="inline-flex min-h-[49px] items-center justify-center gap-3 rounded-full bg-[#0B2A52] px-7 text-sm font-medium text-white shadow-[0_8px_24px_rgba(11,42,82,0.16)] transition hover:-translate-y-0.5 hover:bg-[#173B65] disabled:cursor-not-allowed disabled:opacity-60">
+                    {isSubmitting ? "Sending..." : "Let’s Talk"} <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+                <p className="mt-3 text-center text-[0.68rem] text-[#94A0AA]">No pressure. Just a conversation about what your business needs.</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {submitStatus !== "idle" && submitMessage && (

@@ -55,6 +55,57 @@ const services = [
   "Not Sure Yet",
 ];
 
+const challengeOptions: Record<string, string[]> = {
+  SEO: [
+    "My website is not ranking on Google",
+    "My website gets very little organic traffic",
+    "My pages are not appearing in search results",
+    "I am getting traffic but not enough enquiries",
+    "I want to improve local search visibility",
+  ],
+  "Social Media": [
+    "I am not getting enough reach or engagement",
+    "I struggle to create consistent content",
+    "My followers are not converting into enquiries",
+    "My brand presence does not look professional",
+    "I need a clear social media strategy",
+  ],
+  "Performance Marketing": [
+    "My ads are not generating quality leads",
+    "My cost per lead is too high",
+    "I am getting clicks but not conversions",
+    "I want to start running paid campaigns",
+    "I need help improving campaign performance",
+  ],
+  Website: [
+    "My website is not getting enough enquiries",
+    "My website looks outdated",
+    "My website is slow or difficult to use",
+    "Visitors are leaving without taking action",
+    "I need a new website for my business",
+  ],
+  "Content Marketing": [
+    "I am not sure what content to post",
+    "My content is not reaching the right audience",
+    "I need content that builds trust and brings leads",
+    "I struggle to maintain a content calendar",
+    "My brand messaging is not clear",
+  ],
+  "AI Automation": [
+    "I spend too much time on repetitive tasks",
+    "I want to automate lead follow-ups",
+    "I want to automate customer communication",
+    "I need help connecting my business tools",
+    "I am exploring where AI can help my business",
+  ],
+  "Not Sure Yet": [
+    "I am not getting enough business enquiries",
+    "My online presence is not generating results",
+    "I want to grow but do not know where to start",
+    "I need help identifying what is holding my business back",
+  ],
+};
+
 const whatYouGet = [
   "Initial website and digital presence review",
   "Important issues we notice",
@@ -88,29 +139,36 @@ const faqs = [
 
 type FormDataState = {
   name: string;
-  businessName: string;
-  email: string;
-  phone: string;
   website: string;
   service: string;
+  goal: string;
   challenge: string;
 };
 
 const initialForm: FormDataState = {
   name: "",
-  businessName: "",
-  email: "",
-  phone: "",
   website: "",
   service: "",
+  goal: "",
   challenge: "",
 };
+
+const auditGoals = [
+  { title: "Get more leads", description: "Turn online visitors into enquiries", icon: Megaphone },
+  { title: "Improve Google visibility", description: "Help customers find my business", icon: Search },
+  { title: "Improve my website", description: "Make my website work better", icon: Globe2 },
+  { title: "Grow on social media", description: "Build a stronger online presence", icon: BarChart3 },
+  { title: "Not sure yet", description: "Help me identify what needs attention", icon: Sparkles },
+];
 
 export default function FreeAuditClient() {
   const [form, setForm] = useState<FormDataState>(initialForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [step, setStep] = useState(1);
+  const [challengeSelections, setChallengeSelections] = useState<string[]>([]);
+  const [challengeDetails, setChallengeDetails] = useState("");
 
   function updateField(
     field: keyof FormDataState,
@@ -127,8 +185,8 @@ export default function FreeAuditClient() {
 
     setError("");
 
-    if (!form.name || !form.email || !form.service) {
-      setError("Please complete your name, email and primary area of interest.");
+    if (!form.name.trim() || !form.service) {
+      setError("Please enter your name and select an audit area.");
       return;
     }
 
@@ -140,7 +198,13 @@ export default function FreeAuditClient() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          challenge: [
+            ...challengeSelections,
+            challengeDetails.trim(),
+          ].filter(Boolean).join("; "),
+        }),
       });
 
       if (!response.ok) {
@@ -149,6 +213,9 @@ export default function FreeAuditClient() {
 
       setIsSubmitted(true);
       setForm(initialForm);
+      setChallengeSelections([]);
+      setChallengeDetails("");
+      setStep(1);
     } catch {
       setError(
         "Something went wrong while submitting your request. Please try again."
@@ -168,8 +235,8 @@ export default function FreeAuditClient() {
         <div className="pointer-events-none absolute left-[-180px] top-20 h-[420px] w-[420px] rounded-full bg-[#EAF3FC]/80 blur-[110px]" />
         <div className="pointer-events-none absolute right-[-160px] top-[-120px] h-[480px] w-[480px] rounded-full bg-[#DDEBFA]/70 blur-[120px]" />
 
-        <div className="relative mx-auto grid max-w-[1440px] items-start gap-12 px-5 pb-20 pt-24 sm:px-8 sm:pb-24 sm:pt-28 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:gap-14 lg:px-12 lg:pb-28 lg:pt-32 xl:gap-20">
-          <div className="mx-auto w-full max-w-[560px] lg:mx-0 lg:py-10">
+        <div className="relative mx-auto grid w-full max-w-[1680px] min-w-0 grid-cols-1 items-start gap-8 px-4 pb-12 pt-20 sm:gap-10 sm:px-6 sm:pb-16 sm:pt-24 md:px-8 lg:gap-12 lg:px-10 lg:pb-20 lg:pt-24 xl:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] xl:items-start xl:gap-14 xl:px-12 xl:pb-20 xl:pt-24 2xl:gap-16">
+          <div className="mx-auto w-full min-w-0 max-w-[620px] xl:mx-0 xl:py-8 2xl:py-12">
             <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#6285AD]/20 bg-[#F7FAFD]/90 px-4 py-2">
               <Sparkles size={14} strokeWidth={1.8} />
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] sm:text-[11px]">Free Digital Marketing Audit</span>
@@ -203,16 +270,15 @@ export default function FreeAuditClient() {
             </div>
           </div>
 
-          <div id="audit-form" className="scroll-mt-8 rounded-[28px] border border-[#6285AD]/20 bg-white p-5 shadow-[0_25px_80px_rgba(11,42,82,0.08)] sm:p-8 lg:p-9">
+          <div id="audit-form" className="mx-auto w-full min-w-0 max-w-[860px] scroll-mt-8 overflow-hidden rounded-2xl border border-[#6285AD]/20 bg-white p-4 shadow-[0_20px_60px_rgba(11,42,82,0.08)] sm:rounded-[24px] sm:p-6 md:p-7 xl:mx-0 xl:max-w-none 2xl:p-8">
             {!isSubmitted && (
               <div className="mb-7 border-b border-[#0B2A52]/10 pb-6">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6285AD]">Your Complimentary Review</p>
                 <h2 className="mt-2 text-[27px] leading-tight tracking-[-0.035em] sm:text-[30px]" style={{ fontFamily: "Georgia, serif" }}>Request Your Free Audit</h2>
-                <p className="mt-2 text-[13px] leading-6 text-[#0B2A52]/55">Share a few details so we can understand your business and focus the review.</p>
               </div>
             )}
             {isSubmitted ? (
-              <div className="flex min-h-[540px] flex-col items-center justify-center px-4 text-center">
+              <div className="flex min-h-[420px] w-full min-w-0 flex-col items-center justify-center px-2 text-center sm:min-h-[500px] sm:px-4">
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#EAF4FD]">
                   <CheckCircle2 size={30} strokeWidth={1.6} />
                 </div>
@@ -242,135 +308,131 @@ export default function FreeAuditClient() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit}>
-                <div className="grid gap-6 sm:grid-cols-2">
-                  <FormField label="Your Name *">
-                    <input
-                      required
-                      type="text"
-                      value={form.name}
-                      onChange={(e) => updateField("name", e.target.value)}
-                      placeholder="Your name"
-                      className={inputClass}
-                    />
-                  </FormField>
-
-                  <FormField label="Business Name">
-                    <input
-                      type="text"
-                      value={form.businessName}
-                      onChange={(e) =>
-                        updateField("businessName", e.target.value)
-                      }
-                      placeholder="Company or brand"
-                      className={inputClass}
-                    />
-                  </FormField>
-
-                  <FormField label="Email Address *">
-                    <input
-                      required
-                      type="email"
-                      value={form.email}
-                      onChange={(e) => updateField("email", e.target.value)}
-                      placeholder="you@company.com"
-                      className={inputClass}
-                    />
-                  </FormField>
-
-                  <FormField label="Phone / WhatsApp">
-                    <input
-                      type="tel"
-                      value={form.phone}
-                      onChange={(e) => updateField("phone", e.target.value)}
-                      placeholder="+91"
-                      className={inputClass}
-                    />
-                  </FormField>
-                </div>
-
-                
-<div className="mt-6">
-  <FormField label="Website URL">
-    <input
-      type="text"
-      inputMode="url"
-      value={form.website}
-      onChange={(e) => updateField("website", e.target.value)}
-      placeholder="yourwebsite.com"
-      className={inputClass}
-    />
-  </FormField>
-</div>
-
-
-                <div className="mt-8">
-                  <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.15em] text-[#0B2A52]/55">
-                    What would you like us to look at? *
-                  </p>
-
-                  <div className="flex flex-wrap gap-2.5">
-                    {services.map((service) => {
-                      const active = form.service === service;
-
-                      return (
-                        <button
-                          key={service}
-                          type="button"
-                          onClick={() => updateField("service", service)}
-                          className={`rounded-full border px-4 py-2.5 text-[13px] transition ${
-                            active
-                              ? "border-[#0B2A52] bg-[#0B2A52] text-white"
-                              : "border-[#6285AD]/20 bg-[#F9FBFD] text-[#0B2A52]/70 hover:border-[#6285AD]/50 hover:bg-white"
-                          }`}
-                        >
-                          {service}
-                        </button>
-                      );
-                    })}
+              <form onSubmit={handleSubmit} className="w-full min-w-0">
+                <div className="mb-7">
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#6285AD]">Step {step} of 3</span>
+                    <span className="text-[11px] text-[#0B2A52]/45">About 20 seconds</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[#EAF1F8]">
+                    <div className="h-full rounded-full bg-[#6285AD] transition-all duration-500" style={{ width: `${(step / 3) * 100}%` }} />
                   </div>
                 </div>
 
-                <div className="mt-8">
-                  <FormField label="What Is Your Biggest Challenge Right Now?">
-                    <textarea
-                      rows={5}
-                      value={form.challenge}
-                      onChange={(e) => updateField("challenge", e.target.value)}
-                      placeholder="For example: We have a website but are not getting enough organic leads..."
-                      className={`${inputClass} resize-none`}
-                    />
-                  </FormField>
-                </div>
-
-                {error && (
-                  <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-[13px] leading-5 text-red-700">
-                    {error}
-                  </p>
+                {step === 1 && (
+                  <div key="audit-step-1" className="animate-in fade-in slide-in-from-right-3 duration-300">
+                    <h3 className="text-[22px] leading-tight tracking-[-0.03em] sm:text-[25px]" style={{ fontFamily: "Georgia, serif" }}>What would you like us to review?</h3>
+                    <p className="mt-2 text-[13px] leading-6 text-[#0B2A52]/55">Choose the area where you need the most help.</p>
+                    <div className="mt-5 grid grid-cols-1 gap-3 min-[520px]:grid-cols-2">
+                      {services.map((service) => {
+                        const active = form.service === service;
+                        const Icon = service === "SEO" ? Search : service === "Social Media" ? Megaphone : service === "Performance Marketing" ? BarChart3 : service === "Website" ? Globe2 : service === "AI Automation" ? Sparkles : ArrowRight;
+                        return (
+                          <button key={service} type="button" onClick={() => { updateField("service", service); setError(""); setStep(2); }} className={`group flex min-h-[72px] min-w-0 flex-row items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:min-h-[78px] sm:rounded-2xl sm:px-4 sm:py-3.5 ${active ? "border-[#0B2A52] bg-[#F0F6FC]" : "border-[#6285AD]/20 bg-[#FAFCFE] hover:border-[#6285AD]/55"}`}>
+                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${active ? "bg-[#0B2A52] text-white" : "bg-[#EAF3FC] text-[#315D88]"}`}><Icon size={17} strokeWidth={1.7} /></span>
+                            <span className="min-w-0 flex-1 break-words text-[12px] font-semibold leading-5 sm:text-[13px]">{service}</span>
+                            <ArrowRight size={15} className="shrink-0 text-[#8AA2B8] transition group-hover:translate-x-0.5" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
 
-                <button
-                  disabled={isSubmitting}
-                  type="submit"
-                  className="mt-8 flex w-full items-center justify-center gap-3 rounded-[16px] border border-[#0B2A52] bg-[#0B2A52] px-6 py-4 text-[14px] font-semibold text-white shadow-[0_16px_40px_rgba(11,42,82,0.18)] transition duration-300 hover:-translate-y-1 disabled:pointer-events-none disabled:opacity-60"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="animate-spin" size={17} />
-                      Sending Request
-                    </>
-                  ) : (
-                    <>
-                      Request My Free Audit
-                      <ArrowRight size={17} />
-                    </>
-                  )}
-                </button>
+                {step === 2 && (
+                  <div key="audit-step-2" className="animate-in fade-in slide-in-from-right-3 duration-300">
+                    <h3 className="text-[22px] leading-tight tracking-[-0.03em] sm:text-[25px]" style={{ fontFamily: "Georgia, serif" }}>What is your main goal?</h3>
+                    <p className="mt-2 text-[13px] leading-6 text-[#0B2A52]/55">Choose what you would most like to improve.</p>
+                    <div className="mt-6 space-y-3">
+                      {auditGoals.map((goal) => {
+                        const Icon = goal.icon;
+                        const active = form.goal === goal.title;
+                        return (
+                          <button key={goal.title} type="button" onClick={() => { updateField("goal", goal.title); setError(""); setStep(3); }} className={`flex w-full min-w-0 items-center gap-3 rounded-xl border p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-sm sm:rounded-2xl sm:p-4 ${active ? "border-[#0B2A52] bg-[#F0F6FC]" : "border-[#6285AD]/20 bg-[#FAFCFE] hover:border-[#6285AD]/55"}`}>
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF3FC] text-[#315D88]"><Icon size={18} strokeWidth={1.7} /></span>
+                            <span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold">{goal.title}</span><span className="mt-1 block text-[11px] leading-4 text-[#0B2A52]/50">{goal.description}</span></span>
+                            <ArrowRight size={16} className="shrink-0 text-[#6285AD]" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button type="button" onClick={() => setStep(1)} className="mt-5 text-[12px] font-semibold text-[#6285AD] hover:text-[#0B2A52]">← Back to audit area</button>
+                  </div>
+                )}
 
-                <p className="mt-4 text-center text-[11px] leading-5 text-[#0B2A52]/40">
-                  By submitting this form, you agree to be contacted regarding
-                  your audit request. No payment is required.
-                </p>
+                {step === 3 && (
+                  <div key="audit-step-3" className="animate-in fade-in slide-in-from-right-3 duration-300">
+                    <h3 className="text-[22px] leading-tight tracking-[-0.03em] sm:text-[25px]" style={{ fontFamily: "Georgia, serif" }}>Where can we reach you?</h3>
+                    <p className="mt-2 text-[13px] leading-6 text-[#0B2A52]/55">Share a few details so we can prepare a more relevant review.</p>
+                    <div className="mt-7 grid gap-5 sm:grid-cols-2">
+                      <FormField label="Your Name *">
+                        <input required type="text" autoComplete="name" value={form.name} onChange={(e) => updateField("name", e.target.value)} placeholder="Enter your name" className={inputClass} />
+                      </FormField>
+                      <div className="sm:col-span-2">
+                        <FormField label="Website / Domain (Optional)">
+                          <input type="text" inputMode="url" autoComplete="url" value={form.website} onChange={(e) => updateField("website", e.target.value)} placeholder="yourwebsite.com or https://yourwebsite.com" className={inputClass} />
+                        </FormField>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <div>
+                          <label className="mb-3 block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0B2A52]/65">
+                            What Is Your Biggest Challenge Right Now?
+                          </label>
+                          <p className="mb-4 text-[12px] leading-5 text-[#0B2A52]/50">
+                            Select all that apply. We have suggested a few based on the service you chose.
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {(challengeOptions[form.service] || challengeOptions["Not Sure Yet"]).map((option) => {
+                              const selected = challengeSelections.includes(option);
+                              return (
+                                <button
+                                  key={option}
+                                  type="button"
+                                  aria-pressed={selected}
+                                  onClick={() => setChallengeSelections((current) => selected ? current.filter((item) => item !== option) : [...current, option])}
+                                  className={`max-w-full break-words rounded-xl border px-3 py-2.5 text-left text-[11px] leading-5 transition sm:px-3.5 sm:text-[12px] ${selected ? "border-[#0B2A52] bg-[#EDF4FB] text-[#0B2A52]" : "border-[#6285AD]/20 bg-[#FAFCFE] text-[#0B2A52]/65 hover:border-[#6285AD]/55"}`}
+                                >
+                                  <span className="mr-2 inline-flex h-4 w-4 items-center justify-center rounded border align-[-3px]" style={{ borderColor: selected ? "#0B2A52" : "#9AAFC4", background: selected ? "#0B2A52" : "transparent", color: "white" }}>
+                                    {selected ? <Check size={11} strokeWidth={2.5} /> : null}
+                                  </span>
+                                  {option}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div className="mt-5">
+                            <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0B2A52]/55">
+                              Anything else you would like us to know? <span className="font-normal normal-case tracking-normal">(Optional)</span>
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={challengeDetails}
+                              onChange={(e) => setChallengeDetails(e.target.value)}
+                              placeholder="Add any extra details here..."
+                              className={`${inputClass} resize-none`}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-5 rounded-xl bg-[#F6F9FC] px-4 py-3 text-[12px] leading-5 text-[#0B2A52]/60">
+                      <span className="font-semibold text-[#0B2A52]">Your selections:</span> {form.service} · {form.goal || "Goal not selected"}
+                    </div>
+                    <button type="button" onClick={() => setStep(2)} className="mt-5 text-[12px] font-semibold text-[#6285AD] hover:text-[#0B2A52]">← Back to goal</button>
+                  </div>
+                )}
+
+                {error && (
+                  <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-[13px] leading-5 text-red-700">{error}</p>
+                )}
+
+                {step === 3 && (
+                  <button disabled={isSubmitting} type="submit" className="mt-7 flex w-full items-center justify-center gap-3 rounded-[16px] border border-[#0B2A52] bg-[#0B2A52] px-6 py-4 text-[14px] font-semibold text-white shadow-[0_16px_40px_rgba(11,42,82,0.18)] transition duration-300 hover:-translate-y-1 disabled:pointer-events-none disabled:opacity-60">
+                    {isSubmitting ? <><Loader2 className="animate-spin" size={17} /> Sending Request</> : <>Request My Free Audit <ArrowRight size={17} /></>}
+                  </button>
+                )}
+
+                <p className="mt-4 text-center text-[11px] leading-5 text-[#0B2A52]/40">Free, no payment and no obligation. Your audit request will be reviewed by our team.</p>
               </form>
             )}
           </div>
