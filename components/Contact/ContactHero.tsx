@@ -521,6 +521,10 @@ export default function ContactPage() {
     setSubmitStatus("idle");
     setSubmitMessage("");
 
+    // Open a blank tab immediately from the submit interaction so the
+    // browser does not block the WhatsApp window after the API request.
+    const whatsappWindow = window.open("about:blank", "_blank");
+
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
@@ -540,9 +544,29 @@ export default function ContactPage() {
         );
       }
 
+      const whatsappMessage = [
+        "*New Sharp Rays Enquiry*",
+        "",
+        `*Name:* ${payload.name}`,
+        `*Contact Number:* ${payload.phone}`,
+        `*Services:* ${payload.services.join(", ") || "Not selected"}`,
+        `*Goals:* ${payload.goals.join(", ") || "Not selected"}`,
+        ...(payload.selectedPlan ? [`*Selected Plan:* ${payload.selectedPlan}`] : []),
+        ...(payload.enquiryNeed ? [`*Enquiry Need:* ${payload.enquiryNeed}`] : []),
+        ...(payload.message ? [`*Additional Details:* ${payload.message}`] : []),
+      ].join("\n");
+
+      const whatsappUrl = `https://wa.me/919415951060?text=${encodeURIComponent(whatsappMessage)}`;
+
+      if (whatsappWindow) {
+        whatsappWindow.location.href = whatsappUrl;
+      } else {
+        window.location.href = whatsappUrl;
+      }
+
       setSubmitStatus("success");
       setSubmitMessage(
-        "Thanks — your enquiry has been sent to Sharp Rays. We’ll review it and get back to you.",
+        "Thanks — your enquiry has been sent to Sharp Rays. WhatsApp is opening with your details; please tap Send to share them with us.",
       );
 
       form.reset();
@@ -552,6 +576,7 @@ export default function ContactPage() {
       setSelectedPlan("");
       setEnquiryNeed("");
     } catch (error) {
+      whatsappWindow?.close();
       setSubmitStatus("error");
       setSubmitMessage(
         error instanceof Error

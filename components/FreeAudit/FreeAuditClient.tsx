@@ -182,13 +182,25 @@ export default function FreeAuditClient() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     setError("");
 
     if (!form.name.trim() || !form.service) {
       setError("Please enter your name and select an audit area.");
       return;
     }
+
+    // Open the tab during the submit click so the browser does not block it later.
+    const whatsappWindow = window.open("about:blank", "_blank");
+
+    const submittedData = {
+      ...form,
+      challenge: [
+        ...challengeSelections,
+        challengeDetails.trim(),
+      ]
+        .filter(Boolean)
+        .join("; "),
+    };
 
     try {
       setIsSubmitting(true);
@@ -198,17 +210,32 @@ export default function FreeAuditClient() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          ...form,
-          challenge: [
-            ...challengeSelections,
-            challengeDetails.trim(),
-          ].filter(Boolean).join("; "),
-        }),
+        body: JSON.stringify(submittedData),
       });
 
       if (!response.ok) {
         throw new Error("Submission failed");
+      }
+
+      const whatsappMessage = [
+        "*New Free Audit Request*",
+        "",
+        `*Name:* ${submittedData.name}`,
+        `*Website / Domain:* ${submittedData.website || "Not provided"}`,
+        `*Audit Service:* ${submittedData.service}`,
+        `*Main Goal:* ${submittedData.goal || "Not selected"}`,
+        `*Challenges:* ${submittedData.challenge || "Not provided"}`,
+      ].join("\n");
+
+      const whatsappUrl = `https://wa.me/919415951060?text=${encodeURIComponent(
+        whatsappMessage
+      )}`;
+
+      if (whatsappWindow) {
+        whatsappWindow.location.href = whatsappUrl;
+      } else {
+        // Fallback if the browser blocks the new tab.
+        window.location.href = whatsappUrl;
       }
 
       setIsSubmitted(true);
@@ -217,6 +244,9 @@ export default function FreeAuditClient() {
       setChallengeDetails("");
       setStep(1);
     } catch {
+      if (whatsappWindow && !whatsappWindow.closed) {
+        whatsappWindow.close();
+      }
       setError(
         "Something went wrong while submitting your request. Please try again."
       );
